@@ -3,8 +3,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>よりあう | A Living World</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よりあう</title>
 <style>
 * { box-sizing: border-box; }
 html, body {
@@ -13,7 +13,7 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: #172832;
-  color: #e8e9dc;
+  color: #e9e8dc;
   font-family: "Hiragino Sans", sans-serif;
 }
 canvas {
@@ -27,7 +27,6 @@ header {
   top: 22px;
   left: 25px;
   pointer-events: none;
-  z-index: 2;
 }
 h1 {
   margin: 0;
@@ -43,32 +42,31 @@ h1 {
 }
 .controls {
   position: fixed;
-  right: 22px;
+  right: 20px;
   top: 20px;
   display: flex;
-  gap: 9px;
-  z-index: 3;
+  gap: 8px;
 }
 button {
   border: 1px solid rgba(235,240,225,.3);
   border-radius: 30px;
-  background: rgba(23,40,50,.55);
+  background: rgba(23,40,50,.65);
   color: #e8e9dc;
-  padding: 8px 14px;
-  font-size: 11px;
+  padding: 8px 13px;
+  font-size: 10px;
   letter-spacing: .08em;
   cursor: pointer;
 }
 button:hover { background: rgba(235,240,225,.15); }
 footer {
   position: fixed;
-  bottom: 20px;
+  bottom: 19px;
   left: 0;
   right: 0;
   text-align: center;
-  font-size: 10px;
-  letter-spacing: .16em;
-  opacity: .38;
+  font-size: 9px;
+  letter-spacing: .18em;
+  opacity: .35;
   pointer-events: none;
 }
 </style>
@@ -94,20 +92,21 @@ const ctx = canvas.getContext("2d");
 
 let W, H, dpr;
 let jewels = [];
+let sparks = [];
 let nextId = 0;
 let soundOn = true;
 let audio = null;
 let lastTime = 0;
 let elapsed = 0;
 
-const colors = [
-  [103, 181, 183],
-  [130, 157, 203],
-  [195, 164, 190],
-  [206, 180, 123],
-  [137, 190, 157],
-  [183, 177, 215],
-  [209, 147, 139]
+const palette = [
+  [103,181,183],
+  [130,157,203],
+  [195,164,190],
+  [206,180,123],
+  [137,190,157],
+  [183,177,215],
+  [209,147,139]
 ];
 
 function resize() {
@@ -116,24 +115,48 @@ function resize() {
   H = window.innerHeight;
   canvas.width = W * dpr;
   canvas.height = H * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 window.addEventListener("resize", resize);
 resize();
 
-function random(min, max) {
-  return min + Math.random() * (max - min);
+function random(min,max) {
+  return min + Math.random() * (max-min);
 }
 
-function colorMix(a, b, t) {
-  return a.map((v, i) => Math.round(v + (b[i] - v) * t));
+function mixColor(a,b,t) {
+  return a.map((v,i) => Math.round(v+(b[i]-v)*t));
 }
 
-function colorString(c, alpha = 1) {
-  return `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+function rgba(c,a=1) {
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 }
 
-function makeJew el(x, y, r, color) {}
+function makeColor() {
+  return palette[Math.floor(Math.random()*palette.length)].slice();
+}
+
+function playTone(freq, duration=.22, type="sine") {
+  if (!soundOn) return;
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === "suspended") audio.resume();
+
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq,audio.currentTime);
+    gain.gain.setValueAtTime(.0001,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.055,audio.currentTime+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime+duration+.03);
+  } catch(e) {}
+}
+
+function createJew el(x,y,r,color) {}
 </script>
 </body>
 </html>
