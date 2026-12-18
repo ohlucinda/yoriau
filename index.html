@@ -19,7 +19,7 @@ footer{position:fixed;bottom:19px;left:0;right:0;text-align:center;font-size:9px
 </head>
 <body>
 <header><h1>よりあう</h1><div class="sub">A WORLD THAT KEEPS CHANGING</div></header>
-<div class="controls"><button id="sound">SOUND ON</button><button id="restart">RESTART</button></div>
+<div class="controls"><button id="sound">SOUND ON</button><button id="voice" aria-pressed="false">VOICE OFF</button><button id="restart">RESTART</button></div>
 <canvas id="world"></canvas>
 <footer>WATCH · WAIT · WITNESS</footer>
 <script>
@@ -143,6 +143,31 @@ canvas.addEventListener("pointerdown",function(e){
 });
 document.getElementById("sound").addEventListener("click",function(){soundOn=!soundOn;this.textContent=soundOn?"SOUND ON":"SOUND OFF";if(soundOn)tone(330,.2)});
 document.getElementById("restart").addEventListener("click",seed);
+var voiceOn=false,voiceTimer=null,lastLine=-1;
+var lines=["ねえ、聞こえる？","今、ちょっと大きくなった。","誰か来たみたい。","ここ、どこまで広いんだろう。","さっきの音、僕じゃないよ。","ねえ、まだいる？","今日はよくぶつかるなあ。","あれ、色が変わった。","何でもない。呼んでみただけ。","静かだね。"];
+function scheduleVoice(){
+ clearTimeout(voiceTimer);
+ if(!voiceOn)return;
+ voiceTimer=setTimeout(function(){
+ if(!voiceOn)return;
+ if(!speechSynthesis.speaking){
+ var i;do{i=Math.floor(Math.random()*lines.length)}while(i===lastLine);
+ lastLine=i;
+ var u=new SpeechSynthesisUtterance(lines[i]);u.lang="ja-JP";u.rate=.9;u.volume=.65;
+ speechSynthesis.speak(u);
+ }
+ scheduleVoice();
+ },rand(45000,180000));
+}
+var voiceButton=document.getElementById("voice");
+if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){voiceButton.disabled=true;voiceButton.textContent="VOICE N/A";}
+else voiceButton.addEventListener("click",function(){
+ voiceOn=!voiceOn;this.textContent=voiceOn?"VOICE ON":"VOICE OFF";this.setAttribute("aria-pressed",String(voiceOn));
+ clearTimeout(voiceTimer);
+ if(voiceOn){var u=new SpeechSynthesisUtterance("ねえ。");u.lang="ja-JP";u.rate=.9;u.volume=.65;speechSynthesis.speak(u);scheduleVoice();}
+ else speechSynthesis.cancel();
+});
+window.addEventListener("pagehide",function(){clearTimeout(voiceTimer);if(voiceOn)speechSynthesis.cancel();});
 seed();requestAnimationFrame(frame);
 })();
 </script>
